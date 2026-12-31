@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /preview.html
+Sitemap: https://barohoga.com/sitemap.xml
