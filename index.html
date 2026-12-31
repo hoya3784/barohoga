@@ -782,6 +782,28 @@ body.light #story #step2,body.light #story #duo,body.light #step5{--sea:#147568}
 #step5 .priceCount:is(:hover,[aria-pressed=true]){background:color-mix(in srgb,currentColor 22%,transparent);box-shadow:0 0 0 1px currentColor}
 #step5 .clearBucket{display:inline-block;font-size:13px;padding:5px 10px;margin:5px 8px;color:var(--ink)}
 #step5 #result:focus{outline:none}
+#flow .sectorTop{grid-column:1/-1;grid-row:1;width:100%;min-width:0}
+#flow .sectorHeader{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;width:100%;margin:0 0 10px}
+#flow .sectorName{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .42em;font-size:clamp(24px,2.15vw,32px);font-weight:750;letter-spacing:-.045em;line-height:1.35;color:var(--a);word-break:keep-all}
+#flow .sectorName span:first-child{margin-right:.25em}
+#flow .sectorName span:last-child{white-space:nowrap}
+#flow .sectorHeader .tabs{display:flex;flex:none;width:auto;gap:4px;background:var(--card);border-radius:12px;padding:4px;margin:0}
+#flow .sectorHeader .tabs button{flex:1;white-space:nowrap;background:var(--card);color:var(--mut);font-size:15px;font-weight:bold;padding:8px 20px;border:0;border-radius:10px}
+#flow .sectorHeader .tabs button[aria-pressed=true]{background:var(--a);color:var(--bg)}
+#flow #story .sectorTop .periodLine{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:0;border:none;min-height:0}
+#flow #story .sectorTop .periodLine b{width:auto}
+#flow #story .sectorTop .periodLine .again{margin:0 0 0 auto;order:2}
+#flow #story .sectorTop .periodLine #exOpen{margin:0}
+#flow #story .sectorTop .periodLine:not(:has(:not([hidden]))){display:none}
+@media(max-width:850px){
+ #flow .sectorHeader .tabs{width:100%}
+ #flow .sectorHeader .tabs button{padding:8px 0;font-size:13px}
+}
+@media(max-width:680px){
+ #flow .sectorName{font-size:23px}
+ #flow .sectorName span:nth-child(2){font-size:.88em}
+}
+#flow .sectorTop{padding-top:12px}
 </style>
 <header><a href="#home"><svg width="29" height="29" viewBox="0 0 32 32" fill="var(--a)"><path d="M2 28V15L9 10V28ZM13 28V7L20 2V28ZM24 28V10L31 15V28Z"/></svg>바로호가</a><button id="theme">☀　라이트 모드</button></header>
 <main id="home"><div class="hero"><article>
@@ -1174,7 +1196,7 @@ function directions(a,s){
  link.onclick=()=>focusList(1,0)
  const filter=$('subset').selectedIndex,k=+$('metric').value
  if(filter>=2){
- $('listHead').querySelector('h2').textContent=scope(active)+' · '+metrics[k]+' '+changeLabels[filter-1]+' 단지'
+ $('listHead').querySelector('h2').textContent=metrics[k]+' '+changeLabels[filter-1]+' 단지'
  $('listHead').querySelector('.closing').textContent=filter===5?'두 날짜 중 호가가 누락된 단지예요.':'단지별로 '+periods[period][1]+'과 12/30의 호가를 비교해 보세요.'
  }
 }
@@ -1796,6 +1818,44 @@ if(noteEl){
 }
 
 
+function sectorHeaders(){
+ const region=scope(active)||'전국'
+ for(const [root,no,title] of [[$('step1'),'01','가격 수준'],[$('step2'),'02','적정가 미만 단지'],[$('duo'),'03·04','호가 변동'],[$('listHead'),'05','단지 비교']]){
+  const line=root.querySelector(no==='05'?':scope > .flex':':scope > .periodLine')
+  const tabs=line.querySelector('#periods,#pairTabs,.tabs')
+  const head=document.createElement('div')
+  head.className='sectorHeader'
+  const heading=document.createElement('div')
+  heading.className='sectorName'
+  heading.setAttribute('role','heading')
+  heading.setAttribute('aria-level','2')
+  for(const text of [no,region,title]){
+   const part=document.createElement('span')
+   part.textContent=text
+   heading.append(part)
+  }
+  tabs.classList.add('tabs')
+  tabs.setAttribute('role','group')
+  tabs.setAttribute('aria-label',region+' '+title+' 비교 기간')
+  head.append(heading,tabs)
+  if(no==='05'){line.replaceWith(head);continue}
+  const wrap=document.createElement('div')
+  wrap.className='sectorTop'
+  root.prepend(wrap)
+  wrap.append(head,line)
+  if(no==='03·04'){
+   const b=line.querySelector('b')
+   b.textContent=b.textContent.split(' · ').at(-1)
+  }else{
+   const num=root.querySelector('.cover .num')
+   num.querySelector('.index')?.remove()
+   for(const node of [...num.childNodes])if(node.nodeType===3)node.remove()
+   const caption=num.querySelector('small')
+   if(caption?.firstChild?.nodeType===3)caption.firstChild.data=caption.firstChild.data.replace(region+' · ','')
+  }
+ }
+}
+
 function sectionHead(n,title){
  return `<div class="flex"><div class="num">${n===5?'05　':'<span class="index">0'+n+'</span>'}${title}</div><div class="tabs" role="group" aria-label="${title} 비교 기간">${periods.map(([label],i)=>`<button aria-pressed="${i===period}" onclick="selectPeriod(${i},${n})">${label}</button>`).join('')}</div></div>`
 }
@@ -1854,7 +1914,7 @@ function brief(){
  html+=movement(a,0)+movement(a,1)
  $('listHead').innerHTML=sectionHead(5,'단지 비교')+'<h2>우리 단지 호가 찾기</h2><small>'+date+' → 12/30'+(period===2&&!rows.some(r=>r.month)?' · 비교 자료 부족으로 12/30 호가만 표시해요.':'')+'</small>'
  $('compareDate').textContent=date+' → 12/30 변동 비교'
- $('story').innerHTML=html;decorate(a,base,fair,now,old);requestAnimationFrame(highlight)
+ $('story').innerHTML=html;decorate(a,base,fair,now,old);sectorHeaders();requestAnimationFrame(highlight)
 }
 
 let priceGroup=0
@@ -1886,7 +1946,7 @@ $('subset').addEventListener('change',()=>priceGroup=0,true)
 
 function compareBrief(data,k){
  const head=$('listHead'),note=head.querySelector('.closing'),filter=$('subset').selectedIndex
- if(filter<2)head.querySelector('h2').textContent=scope(active)+' · '+(filter?metrics[k]+'가 적정가보다 낮은 단지':'최저호가가 낮으면 집중호가도 낮을까요?')
+ if(filter<2)head.querySelector('h2').textContent=(filter?metrics[k]+'가 적정가보다 낮은 단지':'최저호가가 낮으면 집중호가도 낮을까요?')
  $('metric').dataset.index=k
  const rowsNow=data.filter(comparable)
  const n=rowsNow.length, low=rowsNow.filter(priceBucket)
